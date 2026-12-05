@@ -73,19 +73,23 @@ Deno.serve(async(req)=>{
     const [{data:accounts,error:ae},{data:connections,error:ce}]=await Promise.all([db.from('meta_ad_accounts').select('account_id,currency,connection_id').eq('user_id',owner).eq('is_active',true),db.from('meta_connections').select('id,access_token,expires_at').eq('user_id',owner)]);
     if(ae||ce)throw new Error('Falha ao carregar conexão.');
     const credentials=(account:any)=>{const c=connections?.find(c=>c.id===account.connection_id);if(!c||Date.parse(c.expires_at)<Date.now())throw new Error('Reconecte o Facebook em Integrações.');return c.access_token;};
-    const report=async(level:'campaign'|'adset')=>{
+    const report=async(level:'campaign'|'adset'|'ad')=>{
       const a=await attrs(),rows:any[]=[];
       for(const account of accounts ?? []){
         if(account.currency!=='BRL')continue;
         const t=credentials(account),aid='act_'+account.account_id.replace(/^act_/,'');
-        const [entities,insights]=await Promise.all([pages(aid+'/'+(level==='campaign'?'campaigns':'adsets'),t,{fields:'id,name,status,account_id,daily_budget,lifetime_budget'+(level==='adset'?',campaign_id':'')}),pages(aid+'/insights',t,{fields:(level==='campaign'?'campaign_id':'adset_id')+',spend',level,time_range:JSON.stringify({since,until})})]);
-        for(const entity of entities){const spent=Number(insights.find(i=>i[level==='campaign'?'campaign_id':'adset_id']===entity.id)?.spend ?? 0);rows.push(financials(entity,spent,a,level));}
+        const endpoint=level==='campaign'?'campaigns':level==='adset'?'adsets':'ads';
+        const insightKey=level==='campaign'?'campaign_id':level==='adset'?'adset_id':'ad_id';
+        const fields='id,name,status,account_id'+(level==='ad'?',adset_id,campaign_id':',daily_budget,lifetime_budget'+(level==='adset'?',campaign_id':''));
+        const [entities,insights]=await Promise.all([pages(aid+'/'+endpoint,t,{fields}),pages(aid+'/insights',t,{fields:insightKey+',spend',level,time_range:JSON.stringify({since,until})})]);
+        for(const entity of entities){const spent=Number(insights.find(i=>i[insightKey]===entity.id)?.spend ?? 0);rows.push(financials(entity,spent,a,level));}
       }return rows;
     };
-    if((path==='/campaigns'||path==='/adsets')&&req.method==='GET'){
-      let rows=await report(path==='/campaigns'?'campaign':'adset');
-      const cid=url.searchParams.get('campaign_id'),status=url.searchParams.get('status');if(cid)z.string().regex(/^\d{5,25}$/).parse(cid);if(status)z.enum(['ACTIVE','PAUSED','ARCHIVED','DELETED']).parse(status);
-      if(cid)rows=rows.filter(r=>r.campaign_id===cid);if(status)rows=rows.filter(r=>r.status===status);
+    if((path==='/campaigns'||path==='/adsets'||path==='/ads')&&req.method==='GET'){
+      let rows=await report(path==='/campaigns'?'campaign':path==='/adsets'?'adset':'ad');
+      const cid=url.searchParams.get('campaign_id'),sid=path==='/ads'?url.searchParams.get('adset_id'):null,status=url.searchParams.get('status');
+      if(cid)z.string().regex(/^\d{5,25}$/).parse(cid);if(sid)z.string().regex(/^\d{5,25}$/).parse(sid);if(status)z.enum(['ACTIVE','PAUSED','ARCHIVED','DELETED']).parse(status);
+      if(cid)rows=rows.filter(r=>r.campaign_id===cid);if(sid)rows=rows.filter(r=>r.adset_id===sid);if(status)rows=rows.filter(r=>r.status===status);
       return reply({data:rows,period:{since,until},currency:'BRL'});
     }
     const match=path.match(/^\/adsets\/(\d{5,25})(?:\/(budget|pause|resume))?$/);
@@ -103,6 +107,21 @@ Deno.serve(async(req)=>{
         const old=action==='budget'?Number(source.daily_budget ?? 0)/100:source.status;
         const {data:log,error:logError}=await db.from('agent_actions').insert({user_id:owner,api_key_id:key.id,endpoint:'/api'+path,adset_id:id,acao:action,valor_antigo:old,valor_novo:value,resultado:'pending'}).select('id').single();if(logError||!log)throw new Error('Falha ao registrar ação; nenhuma alteração enviada.');
         try{await meta(id,tokenForSet,action==='budget'?{daily_budget:String(Math.round(Number(value)*100))}:{status:String(value)},'POST');const {error:le}=await db.from('agent_actions').update({resultado:'success'}).eq('id',log.id);if(le)return reply({error:'Facebook aceitou a alteração; confirmação do histórico pendente.',action_id:log.id},502);return reply({success:true,action_id:log.id,adset_id:id,old_value:old,new_value:value});}catch{await db.from('agent_actions').update({resultado:'failed_or_unknown'}).eq('id',log.id);return reply({error:'Não foi possível confirmar a alteração no Facebook. Consulte o conjunto antes de repetir.',action_id:log.id},502);}
+      }
+    }
+    const adMatch=path.match(/^\/ads\/(\d{5,25})(?:\/(pause|resume))?$/);
+    if(adMatch){
+      const [,id,action]=adMatch;
+      if(!action&&req.method==='GET'){const rows=await report('ad'),row=rows.find(r=>r.id===id);return row?reply(row):reply({error:'Anúncio não encontrado'},404);}
+      if(action&&req.method==='POST'){
+        z.object({}).strict().parse(await req.json());
+        const value=action==='pause'?'PAUSED':'ACTIVE';
+        // Validate ownership before logging or changing anything at Meta.
+        let source:any,tokenForAd:string|undefined;
+        for(const account of accounts ?? []){try{const t=credentials(account),s=await meta(id,t,{fields:'id,account_id,campaign_id,adset_id,status'});const owned=ownedAccount(s.account_id,accounts ?? []);if(owned&&owned.currency==='BRL'){source=s;tokenForAd=t;break;}}catch{/* fail closed */}}
+        if(!source||!tokenForAd)return reply({error:'Anúncio não encontrado nas suas contas ativas em BRL'},404);
+        const {data:log,error:logError}=await db.from('agent_actions').insert({user_id:owner,api_key_id:key.id,endpoint:'/api'+path,adset_id:source.adset_id,ad_id:id,acao:action,valor_antigo:source.status,valor_novo:value,resultado:'pending'}).select('id').single();if(logError||!log)throw new Error('Falha ao registrar ação; nenhuma alteração enviada.');
+        try{await meta(id,tokenForAd,{status:value},'POST');const {error:le}=await db.from('agent_actions').update({resultado:'success'}).eq('id',log.id);if(le)return reply({error:'Facebook aceitou a alteração; confirmação do histórico pendente.',action_id:log.id},502);return reply({success:true,action_id:log.id,ad_id:id,adset_id:source.adset_id,old_value:source.status,new_value:value});}catch{await db.from('agent_actions').update({resultado:'failed_or_unknown'}).eq('id',log.id);return reply({error:'Não foi possível confirmar a alteração no Facebook. Consulte o anúncio antes de repetir.',action_id:log.id},502);}
       }
     }
     if(path==='/webhooks/notify'&&req.method==='POST'){

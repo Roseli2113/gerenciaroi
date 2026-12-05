@@ -71,6 +71,20 @@
       "when": 1796486798910,
       "tag": "0009_tesla_api_access_and_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796497770907,
+      "tag": "0010_add_ad_id_to_tesla_agent_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796497943918,
+      "tag": "0011_restrict_duplication_log_inserts_to_service",
+      "breakpoints": true
     }
   ]
 }

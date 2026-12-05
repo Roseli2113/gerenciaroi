@@ -17,6 +17,7 @@ export type Database = {
       agent_actions: {
         Row: {
           acao: string
+          ad_id: string | null
           adset_id: string | null
           api_key_id: string | null
           data: string
@@ -30,6 +31,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           acao: string
+          ad_id?: string | null
           adset_id?: string | null
           api_key_id?: string | null
           data?: string
@@ -42,6 +44,7 @@ export type Database = {
         }
         Update: {
           acao?: string
+          ad_id?: string | null
           adset_id?: string | null
           api_key_id?: string | null
           data?: string

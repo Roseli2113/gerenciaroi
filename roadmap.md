@@ -1,4 +1,5 @@
 # Tasks
+- [x] Add Tesla ad listing/detail and audited pause/resume endpoints without changing existing campaign, ad-set, dashboard or campaign-page behavior; 200/400/401/404 and revoked-key checks passed without changing real ads.
 - [x] Add owner-scoped Tesla API, key management, bounded audited writes and documentation; authenticated create/read/revoke and 401/400 checks passed.
 - [x] Add Tesla action history and sale/low-ROI webhook notifications; low-ROI checks are request-driven, with no new periodic job.
 - [ ] Verify live Meta writes and outbound Tesla delivery: blocked by no Meta connection on the test account and no Tesla webhook URL supplied.
