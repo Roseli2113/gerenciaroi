@@ -1,4 +1,5 @@
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+// Structural query client keeps pure reporting rules testable outside Deno.
+type SupabaseClient = { from(table: string): any };
 export async function allRows(db: SupabaseClient, table: string, owner: string, fields: string, since?: string, until?: string, order = 'id') {
   const rows: any[] = [];
   for (let offset=0;;offset+=1000) {
