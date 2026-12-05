@@ -2,7 +2,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { validBudget, ownedAccount, publicWebhookUrl, privateIp } from './rules.ts';
-import { attribution, financials } from './reporting.ts';
+import { allRows, attribution, financials } from './reporting.ts';
+import { dashboardPeriodWithinLimit, dashboardSummary } from './dashboard.ts';
 const db=createClient(Deno.env.get('SUPABASE_URL') ?? '',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
 const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'}});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -73,6 +74,32 @@ Deno.serve(async(req)=>{
     const [{data:accounts,error:ae},{data:connections,error:ce}]=await Promise.all([db.from('meta_ad_accounts').select('account_id,currency,connection_id').eq('user_id',owner).eq('is_active',true),db.from('meta_connections').select('id,access_token,expires_at').eq('user_id',owner)]);
     if(ae||ce)throw new Error('Falha ao carregar conexão.');
     const credentials=(account:any)=>{const c=connections?.find(c=>c.id===account.connection_id);if(!c||Date.parse(c.expires_at)<Date.now())throw new Error('Reconecte o Facebook em Integrações.');return c.access_token;};
+    if(path==='/dashboard'&&req.method==='GET'){
+      const audit=async(resultado:string)=>{
+        const {error}=await db.from('agent_actions').insert({user_id:owner,api_key_id:key.id,endpoint:'/api/dashboard',acao:'read',valor_novo:{since,until},resultado});
+        if(error)throw new Error('Falha ao registrar consulta do dashboard.');
+      };
+      if(!dashboardPeriodWithinLimit(since,until)){await audit('invalid_period');return reply({error:'Período inválido; máximo de 93 dias.'},400);}
+      try{
+        const [sales,fees,tax,spendByAccount]=await Promise.all([
+          allRows(db,'sales',owner,'id,created_at,amount,status,platform,raw_data'),
+          db.from('platform_fees').select('platform,fee_per_sale,fee_per_orderbump').eq('user_id',owner),
+          db.from('investment_tax_settings').select('rate').eq('user_id',owner).maybeSingle(),
+          Promise.all((accounts ?? []).filter(account=>account.currency==='BRL').map(async account=>{
+            const aid='act_'+account.account_id.replace(/^act_/,'');
+            const insights=await pages(aid+'/insights',credentials(account),{fields:'spend',level:'campaign',time_range:JSON.stringify({since,until})});
+            return insights.reduce((sum,row)=>sum+Number(row.spend ?? 0),0);
+          }))
+        ]);
+        if(fees.error||tax.error)throw new Error('Falha ao consultar dados financeiros.');
+        const rawSpend=spendByAccount.reduce((sum,value)=>sum+value,0);
+        const summary=dashboardSummary(sales,fees.data ?? [],rawSpend,Number(tax.data?.rate ?? 0.12),since,until,from,to);
+        await audit('success');return reply(summary);
+      }catch(error){
+        await audit('failed').catch(()=>undefined);
+        throw error;
+      }
+    }
     const report=async(level:'campaign'|'adset'|'ad')=>{
       const a=await attrs(),rows:any[]=[];
       for(const account of accounts ?? []){
