@@ -45,6 +45,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { ApiCredentialsCard } from '@/components/integrations/ApiCredentialsCard';
+import { TeslaIntegration } from '@/components/integrations/TeslaIntegration';
 import { PlatformFeesCard } from '@/components/integrations/PlatformFeesCard';
 import { UtmCodesDialog } from '@/components/integrations/UtmCodesDialog';
 import { UtmScriptsDialog } from '@/components/integrations/UtmScriptsDialog';
@@ -306,7 +307,10 @@ export default function Integrations() {
               <Send className="w-4 h-4" />
               Eventos CAPI
             </TabsTrigger>
+            <TabsTrigger value="tesla" className="gap-2"><Code className="w-4 h-4" />API Tesla</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="tesla"><TeslaIntegration /></TabsContent>
 
           {/* Anúncios Tab */}
           <TabsContent value="anuncios" className="space-y-6">

@@ -1,8 +1,8 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-export async function allRows(db: SupabaseClient, table: string, owner: string, fields: string, since?: string, until?: string) {
+export async function allRows(db: SupabaseClient, table: string, owner: string, fields: string, since?: string, until?: string, order = 'id') {
   const rows: any[] = [];
   for (let offset=0;;offset+=1000) {
-    let q=db.from(table).select(fields).eq('user_id',owner).order('id').range(offset,offset+999);
+    let q=db.from(table).select(fields).eq('user_id',owner).order(order).range(offset,offset+999);
     if (since) q=q.gte('created_at',since);
     if (until) q=q.lte('created_at',until);
     const {data,error}=await q; if(error) throw new Error('Falha ao consultar dados.');
@@ -23,13 +23,13 @@ export function targets(s: any, override: any, fallback: string|null) {
 export async function attribution(db: SupabaseClient, owner: string, since: string, until: string) {
   const [sales,overrides,fees,settings,tax] = await Promise.all([
     allRows(db,'sales',owner,'id,created_at,amount,status,platform,raw_data,campaign_id',since,until),
-    db.from('manual_sale_attributions').select('sale_id,campaign_id,adset_id').eq('user_id',owner),
+    allRows(db,'manual_sale_attributions',owner,'sale_id,campaign_id,adset_id',undefined,undefined,'sale_id'),
     db.from('platform_fees').select('platform,fee_per_sale,fee_per_orderbump').eq('user_id',owner),
     db.from('sales_attribution_settings').select('fallback_campaign_id').eq('user_id',owner).maybeSingle(),
     db.from('investment_tax_settings').select('rate').eq('user_id',owner).maybeSingle()
   ]);
-  if([overrides,fees,settings,tax].some(r=>r.error)) throw new Error('Falha ao consultar atribuição.');
-  const map=new Map((overrides.data ?? []).map(o=>[o.sale_id,o]));
+  if([fees,settings,tax].some(r=>r.error)) throw new Error('Falha ao consultar atribuição.');
+  const map=new Map(overrides.map(o=>[o.sale_id,o]));
   return {tax:Number(tax.data?.rate ?? 0.12),sales:sales.map(s=>{
     const f=fees.data?.find(f=>f.platform.trim().toLowerCase()===s.platform?.trim().toLowerCase());
     const p=s.raw_data?.product ?? {}; let fee=Number(f?.fee_per_sale ?? 0);

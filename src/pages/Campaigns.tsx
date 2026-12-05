@@ -41,8 +41,9 @@ import { useSales } from '@/hooks/useSales';
 import { normalizeAttributionName, useSalesAttribution } from '@/hooks/useSalesAttribution';
 import { campaignFinancials } from '@/lib/campaignFinancials';
 import { AssignSaleDialog } from '@/components/campaigns/AssignSaleDialog';
+import { TeslaActions } from '@/components/campaigns/TeslaActions';
 
-type TabType = 'contas' | 'campanhas' | 'conjuntos' | 'anuncios';
+type TabType = 'contas' | 'campanhas' | 'conjuntos' | 'anuncios' | 'tesla';
 
 const COLUMNS_STORAGE_KEY = 'campaigns-columns-config';
 
@@ -254,6 +255,10 @@ const Campaigns = () => {
   if (!hasActiveAccount) {
     return (
       <MainLayout title="Campanhas">
+        <Tabs value={activeTab === 'tesla' ? 'tesla' : 'campanhas'} onValueChange={v => setActiveTab(v as TabType)}>
+          <TabsList><TabsTrigger value="campanhas">Campanhas</TabsTrigger><TabsTrigger value="tesla">Ações do Tesla</TabsTrigger></TabsList>
+        </Tabs>
+        {activeTab === 'tesla' ? <TeslaActions /> :
         <div className="flex flex-col items-center justify-center py-16 px-4">
           <AlertCircle className="w-16 h-16 text-muted-foreground mb-4" />
           <h2 className="text-xl font-semibold text-foreground mb-2">Nenhuma conta de anúncios ativa</h2>
@@ -261,7 +266,7 @@ const Campaigns = () => {
             Para visualizar suas campanhas, primeiro conecte e ative uma conta de anúncios do Meta Ads na página de Integrações.
           </p>
           <Button asChild><Link to="/integrations">Ir para Integrações</Link></Button>
-        </div>
+        </div>}
       </MainLayout>
     );
   }
@@ -862,6 +867,7 @@ const Campaigns = () => {
   };
 
   const renderTable = () => {
+    if (activeTab === 'tesla') return <TeslaActions />;
     // Handle Contas tab separately
     if (activeTab === 'contas') {
       return renderContasTable();
@@ -1286,7 +1292,7 @@ const Campaigns = () => {
   const pageContent = (
       <div className="space-y-4">
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabType)}>
-          <TabsList className="bg-card border border-border h-auto p-0 w-full hidden md:grid grid-cols-4">
+          <TabsList className="bg-card border border-border h-auto p-0 w-full hidden md:grid grid-cols-5">
             <TabsTrigger value="contas" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 gap-1 md:gap-2">
               <Building2 className="w-4 h-4" />
               <span className="hidden md:inline">Contas</span>
@@ -1305,8 +1311,11 @@ const Campaigns = () => {
               <span className="hidden md:inline">Anúncios</span>
               {selectedAdSetIds.length > 0 && <Badge variant="secondary" className="ml-1 text-xs hidden md:inline-flex">Filtrado ({selectedAdSetIds.length})</Badge>}
             </TabsTrigger>
+            <TabsTrigger value="tesla" className="rounded-none py-3 gap-2 data-[state=active]:text-primary"><FileText className="w-4 h-4" /><span>Ações do Tesla</span></TabsTrigger>
           </TabsList>
         </Tabs>
+
+        <Button variant="outline" className="md:hidden" onClick={() => setActiveTab('tesla')}><FileText className="mr-2 h-4 w-4" />Ações do Tesla</Button>
 
         {/* Mobile-only date/period filter bar */}
         <div className="flex md:hidden items-center gap-2 p-2 rounded-lg border border-border bg-card">

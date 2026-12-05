@@ -30,7 +30,7 @@ async function deliver(owner:string,eventKey:string,payload:unknown){
 Deno.serve(async(req)=>{
   if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});
   try{
-    const url=new URL(req.url),path=url.pathname.replace(/^.*\/tesla-api/,'').replace(/^\/api/,'') || '/';
+    const url=new URL(req.url);let path=url.pathname.replace(/^.*\/tesla-api/,'').replace(/^\/api/,'') || '/';
     const token=req.headers.get('Authorization')?.match(/^Bearer (.+)$/i)?.[1];if(!token)return reply({error:'Não autorizado'},401);
     // Owner management requires a real login, never an agent key.
     if(path==='/manage'){
@@ -46,8 +46,18 @@ Deno.serve(async(req)=>{
       publicWebhookUrl(body.url);const ips=await Deno.resolveDns(new URL(body.url).hostname,'A');if(!ips.length||ips.some(privateIp))return reply({error:'Destino não permitido'},400);
       const {error:saveError}=await db.from('agent_webhooks').upsert({user_id:user.id,url:body.url,ativa:body.ativa,updated_at:new Date().toISOString()});if(saveError)throw new Error('Falha ao salvar webhook.');return reply({success:true});
     }
-    const {data:key,error}=await db.from('api_keys').select('id,user_id').eq('chave_hash',await hash(token)).eq('ativa',true).maybeSingle();
-    if(error||!key)return reply({error:'Não autorizado'},401);
+    let key: {id:string|null;user_id:string}|null=null;
+    let internalSaleId:string|undefined;
+    if(path==='/internal-sale' && req.method==='POST' && token===Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')){
+      const body=z.object({sale_id:z.string().uuid()}).strict().parse(await req.json());
+      const {data:sale,error:se}=await db.from('sales').select('id,user_id').eq('id',body.sale_id).single();
+      if(se||!sale)return reply({error:'Venda não encontrada'},404);
+      key={id:null,user_id:sale.user_id};internalSaleId=sale.id;path='/webhooks/notify';
+    }else{
+      const {data,error}=await db.from('api_keys').select('id,user_id').eq('chave_hash',await hash(token)).eq('ativa',true).maybeSingle();
+      if(error||!data)return reply({error:'Não autorizado'},401);key=data;
+    }
+    if(!key)return reply({error:'Não autorizado'},401);
     const owner=key.user_id;
     const {data:profile,error:profileError}=await db.from('profiles').select('is_blocked').eq('user_id',owner).maybeSingle();if(profileError||!profile||profile.is_blocked)return reply({error:'Conta indisponível'},403);
     const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>!isNaN(Date.parse(v)));
@@ -96,8 +106,8 @@ Deno.serve(async(req)=>{
       }
     }
     if(path==='/webhooks/notify'&&req.method==='POST'){
-      const body=z.object({sale_id:z.string().uuid().optional()}).strict().parse(await req.json());
-      const rows=await report('adset'),a=await attrs();
+      const body=internalSaleId?{sale_id:internalSaleId}:z.object({sale_id:z.string().uuid().optional()}).strict().parse(await req.json());
+      const a=await attrs();let rows:any[]=[];try{rows=await report('adset');}catch{if(!body.sale_id)throw new Error('Facebook indisponível');}
       if(body.sale_id){const sale=a.sales.find(s=>s.id===body.sale_id);if(!sale)return reply({error:'Venda não encontrada no período'},404);const row=rows.find(r=>r.id===sale.adset_id);return reply(await deliver(owner,'sale:'+sale.id,{event:'sale',sale_id:sale.id,campaign_id:sale.campaign_id,adset_id:sale.adset_id,roi:row?.roi ?? null,vendas:row?.sales ?? 0,gasto:row?.spent ?? 0}));}
       const results=[];for(const row of rows.filter(r=>r.roi!==null&&r.roi<1))results.push(await deliver(owner,`roi:${since}:${until}:${row.id}`,{event:'low_roi',campaign_id:row.campaign_id,adset_id:row.id,roi:row.roi,vendas:row.sales,gasto:row.spent}));return reply({results});
     }

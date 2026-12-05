@@ -419,6 +419,24 @@ Deno.serve(async (req) => {
       })
     }
 
+    // Optional Tesla delivery is isolated from the existing sale/CAPI/push flow.
+    if (saleData.status === 'approved') {
+      const notifyTesla = async () => {
+        try {
+          const { data: configured } = await supabase.from('agent_webhooks')
+            .select('ativa').eq('user_id', userId).maybeSingle()
+          if (!configured?.ativa) return
+          await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/tesla-api/internal-sale`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+            body: JSON.stringify({ sale_id: sale.id }),
+            signal: AbortSignal.timeout(25000),
+          })
+        } catch { /* Never interrupt sale registration or log credentials. */ }
+      }
+      EdgeRuntime.waitUntil(notifyTesla())
+    }
+
     return new Response(
       JSON.stringify({ success: true, sale_id: sale.id }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

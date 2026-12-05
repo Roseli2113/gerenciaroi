@@ -32,6 +32,7 @@ import DataDeletion from "./pages/DataDeletion";
 import FacebookTutorials from "./pages/FacebookTutorials";
 import Support from "./pages/Support";
 import Tax from "./pages/Tax";
+import TeslaDocumentation from "./pages/TeslaDocumentation";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +59,7 @@ const App = () => (
               <Route path="/sales" element={<ProtectedRoute><Sales /></ProtectedRoute>} />
               <Route path="/campaigns" element={<ProtectedRoute><Campaigns /></ProtectedRoute>} />
               <Route path="/integrations" element={<ProtectedRoute><Integrations /></ProtectedRoute>} />
+              <Route path="/integracao" element={<ProtectedRoute><TeslaDocumentation /></ProtectedRoute>} />
               <Route path="/rules" element={<ProtectedRoute><Rules /></ProtectedRoute>} />
               <Route path="/utms" element={<ProtectedRoute><UTMs /></ProtectedRoute>} />
               <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />

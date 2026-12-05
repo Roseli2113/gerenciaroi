@@ -1,6 +1,7 @@
 # Tasks
-- [ ] Add owner-scoped Tesla API, key management, bounded audited writes and documentation.
-- [ ] Add Tesla action history and sale/low-ROI webhook notifications; verify authenticated flows.
+- [x] Add owner-scoped Tesla API, key management, bounded audited writes and documentation; authenticated create/read/revoke and 401/400 checks passed.
+- [x] Add Tesla action history and sale/low-ROI webhook notifications; low-ROI checks are request-driven, with no new periodic job.
+- [ ] Verify live Meta writes and outbound Tesla delivery: blocked by no Meta connection on the test account and no Tesla webhook URL supplied.
 - [x] Add Imposto to the sidebar with a period-based investment/tax/total breakdown; checked with real user data on desktop and mobile.
 - [x] Include 12% investment tax once in campaign, ad-set, ad, account, dashboard and report expenses; 29 tests passed and real campaign totals match the tax page.
 - [x] Show the thousands dot in money everywhere (campaigns ORÇAMENTO column and totals, dashboard widgets and chart axes, reports, UTMs, rules, admin screens, subscription custom price) via `src/lib/formatBRL.ts`; 46 tests passed and the signed-in campaigns page shows R$ 10.000,00 / R$ 1.000.000,00 / total R$ 1.030.000,00.
