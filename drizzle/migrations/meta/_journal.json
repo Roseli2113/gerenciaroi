@@ -64,6 +64,13 @@
       "when": 1794614668719,
       "tag": "0008_drop_tax_settings_profiles_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796486798910,
+      "tag": "0009_tesla_api_access_and_audit",
+      "breakpoints": true
     }
   ]
 }

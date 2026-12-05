@@ -1,0 +1,5 @@
+import { test, expect } from 'bun:test';
+import { validBudget, ownedAccount, publicWebhookUrl, privateIp } from '../../supabase/functions/tesla-api/rules';
+test('Tesla accepts exactly R$5 through R$200 daily', () => { expect(validBudget(5)).toBe(true); expect(validBudget(200)).toBe(true); expect(validBudget(4.99)).toBe(false); expect(validBudget(200.01)).toBe(false); expect(validBudget('20')).toBe(false); expect(validBudget(20.001)).toBe(false); });
+test('Tesla cannot act on an account belonging to someone else', () => { expect(ownedAccount('123', [{account_id:'act_456'}])).toBeUndefined(); expect(ownedAccount('123', [{account_id:'act_123'}])?.account_id).toBe('act_123'); });
+test('Outbound notifications reject private addresses and non-HTTPS', () => { expect(() => publicWebhookUrl('http://example.com')).toThrow(); expect(() => publicWebhookUrl('https://127.0.0.1')).toThrow(); expect(privateIp('10.0.0.1')).toBe(true); expect(privateIp('169.254.169.254')).toBe(true); expect(privateIp('8.8.8.8')).toBe(false); });

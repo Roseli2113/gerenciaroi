@@ -14,6 +14,104 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_actions: {
+        Row: {
+          acao: string
+          adset_id: string | null
+          api_key_id: string | null
+          data: string
+          endpoint: string
+          id: string
+          resultado: string
+          user_id: string
+          valor_antigo: Json | null
+          valor_novo: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          adset_id?: string | null
+          api_key_id?: string | null
+          data?: string
+          endpoint: string
+          id?: string
+          resultado: string
+          user_id: string
+          valor_antigo?: Json | null
+          valor_novo?: Json | null
+        }
+        Update: {
+          acao?: string
+          adset_id?: string | null
+          api_key_id?: string | null
+          data?: string
+          endpoint?: string
+          id?: string
+          resultado?: string
+          user_id?: string
+          valor_antigo?: Json | null
+          valor_novo?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_actions_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_webhook_deliveries: {
+        Row: {
+          created_at: string
+          event_key: string
+          id: string
+          payload: NonNullable<Json>
+          resultado: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_key: string
+          id?: string
+          payload: NonNullable<Json>
+          resultado?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          id?: string
+          payload?: NonNullable<Json>
+          resultado?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      agent_webhooks: {
+        Row: {
+          ativa: boolean
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativa?: boolean
+          updated_at?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          ativa?: boolean
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_insights: {
         Row: {
           applied_at: string | null
@@ -121,6 +219,34 @@ export type Database = {
           status?: string
           token?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      api_keys: {
+        Row: {
+          ativa: boolean
+          chave_hash: string
+          criada_em: string
+          id: string
+          nome: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativa?: boolean
+          chave_hash: string
+          criada_em?: string
+          id?: string
+          nome: string
+          user_id: string
+        }
+        Update: {
+          ativa?: boolean
+          chave_hash?: string
+          criada_em?: string
+          id?: string
+          nome?: string
           user_id?: string
         }
         Relationships: []
