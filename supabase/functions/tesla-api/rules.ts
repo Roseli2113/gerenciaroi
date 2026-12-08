@@ -1,5 +1,5 @@
 export function validBudget(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 5 && value <= 200 && Math.abs(value * 100 - Math.round(value * 100)) < 0.000001;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 5 && value <= 2000 && Math.abs(value * 100 - Math.round(value * 100)) < 0.000001;
 }
 export function ownedAccount(id: string, accounts: { account_id: string; currency?: string | null }[]) {
   return accounts.find(a => a.account_id.replace(/^act_/, '') === id.replace(/^act_/, ''));

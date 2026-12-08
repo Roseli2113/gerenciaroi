@@ -125,7 +125,7 @@ Deno.serve(async(req)=>{
       if(!action&&req.method==='GET'){const rows=await report('adset'),row=rows.find(r=>r.id===id);return row?reply(row):reply({error:'Conjunto não encontrado'},404);}
       if(action&&req.method==='POST'){
         let value: number|string=action==='pause'?'PAUSED':'ACTIVE';
-        if(action==='budget'){value=z.object({daily_budget:z.number()}).strict().parse(await req.json()).daily_budget;if(!validBudget(value))return reply({error:'Orçamento diário permitido: R$ 5,00 a R$ 200,00, com até duas casas.'},400);}
+        if(action==='budget'){value=z.object({daily_budget:z.number()}).strict().parse(await req.json()).daily_budget;if(!validBudget(value))return reply({error:'Orçamento diário permitido: R$ 5,00 a R$ 2.000,00, com até duas casas.'},400);}
         // Lookup with each owned connection, then verify account ownership BEFORE auditing/writing.
         let source:any,tokenForSet:string|undefined;
         for(const account of accounts ?? []){try{const t=credentials(account),s=await meta(id,t,{fields:'id,account_id,campaign_id,status,daily_budget,lifetime_budget,campaign{daily_budget,lifetime_budget}'});const owned=ownedAccount(s.account_id,accounts ?? []);if(owned&&owned.currency==='BRL'){source=s;tokenForSet=t;break;}}catch{/* fail closed */}}

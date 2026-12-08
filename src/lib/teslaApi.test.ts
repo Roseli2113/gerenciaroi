@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { validBudget, ownedAccount, publicWebhookUrl, privateIp } from '../../supabase/functions/tesla-api/rules';
 import { financials, targets } from '../../supabase/functions/tesla-api/reporting';
 import { dashboardPeriodWithinLimit, dashboardSummary, nextRevenueGoal } from '../../supabase/functions/tesla-api/dashboard';
-test('Tesla accepts exactly R$5 through R$200 daily', () => { assert.equal(validBudget(5),true); assert.equal(validBudget(200),true); assert.equal(validBudget(4.99),false); assert.equal(validBudget(200.01),false); assert.equal(validBudget('20'),false); assert.equal(validBudget(20.001),false); });
+test('Tesla accepts exactly R$5 through R$2000 daily', () => { assert.equal(validBudget(5),true); assert.equal(validBudget(2000),true); assert.equal(validBudget(205.05),true); assert.equal(validBudget(4.99),false); assert.equal(validBudget(2000.01),false); assert.equal(validBudget('20'),false); assert.equal(validBudget(20.001),false); });
 test('Tesla cannot act on an account belonging to someone else', () => { assert.equal(ownedAccount('123', [{account_id:'act_456'}]),undefined); assert.equal(ownedAccount('123', [{account_id:'act_123'}])?.account_id,'act_123'); });
 test('Outbound notifications reject private addresses and non-HTTPS', () => { assert.throws(() => publicWebhookUrl('http://example.com')); assert.throws(() => publicWebhookUrl('https://127.0.0.1')); assert.equal(privateIp('10.0.0.1'),true); assert.equal(privateIp('169.254.169.254'),true); assert.equal(privateIp('8.8.8.8'),false); });
 test('Tesla ROI below 1 uses real sales and 12% tax, not pixel sales', () => {

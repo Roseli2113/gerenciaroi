@@ -1,5 +1,5 @@
 # Architecture rules
-- Keep Tesla REST access in `tesla-api`, owner-scoped by hashed revocable keys; verify Meta account ownership before writes, log before dispatch and enforce BRL daily-budget bounds server-side to prevent cross-account changes.
+- Keep Tesla REST access in `tesla-api`, owner-scoped by hashed revocable keys; verify Meta account ownership before writes, log before dispatch and enforce BRL daily-budget bounds (R$5–R$2,000) server-side to prevent cross-account changes.
 - Tesla reporting derives actual sales with manual/fallback precedence, platform fees and per-user investment tax; never use Meta pixel revenue or mutate existing reporting flows.
 - Tesla outbound hooks use public HTTPS destinations without redirects, event deduplication and owner-scoped delivery logs; low-ROI evaluation is request-driven to avoid a new recurring Cloud workload.
 - Apply investment tax via `withInvestmentTax` only to the returned reporting rows of `useMetaCampaigns`; keep state/cache raw and budgets/write APIs unchanged, so all reporting consumers include tax once without compounding it. The rate comes from `investment_tax_settings` per user (default 0.12) via `useInvestmentTaxRate`.

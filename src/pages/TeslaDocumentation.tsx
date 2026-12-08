@@ -9,7 +9,7 @@ const endpoints=[
  ['GET','/campaigns','Campanhas e métricas do dia.',''],
  ['GET','/adsets?campaign_id=ID_CAMPANHA&status=ACTIVE','Conjuntos filtrados por campanha e status.',''],
  ['GET','/adsets/ID_CONJUNTO','Detalhe e métricas de um conjunto.',''],
- ['POST','/adsets/ID_CONJUNTO/budget','Orçamento diário entre R$ 5,00 e R$ 200,00. Apenas conjuntos em BRL com orçamento próprio diário.','{"daily_budget":20.00}'],
+ ['POST','/adsets/ID_CONJUNTO/budget','Orçamento diário entre R$ 5,00 e R$ 2.000,00. Apenas conjuntos em BRL com orçamento próprio diário.','{"daily_budget":20.00}'],
  ['POST','/adsets/ID_CONJUNTO/pause','Pausa o conjunto e registra a alteração.','{}'],
  ['POST','/adsets/ID_CONJUNTO/resume','Retoma o conjunto e registra a alteração.','{}'],
  ['GET','/ads?campaign_id=ID&adset_id=ID&status=ACTIVE','Anúncios com métricas, filtráveis por campanha, conjunto e status.',''],
